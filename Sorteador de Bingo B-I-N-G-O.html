@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorteador de Bingo B-I-N-G-O</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter e Fredoka para números mais arredondados e divertidos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.08) 0px, transparent 50%);
+            min-height: 100vh;
+        }
+
+        .font-bingo {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Efeito 3D realista de bola de bingo */
+        .bingo-ball-3d {
+            position: relative;
+            border-radius: 50%;
+            box-shadow: 
+                inset -12px -12px 24px rgba(0, 0, 0, 0.45),
+                inset 10px 10px 20px rgba(255, 255, 255, 0.35),
+                0 20px 35px -10px rgba(0, 0, 0, 0.6);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease;
+        }
+
+        .bingo-ball-3d::before {
+            content: '';
+            position: absolute;
+            top: 8%;
+            left: 16%;
+            width: 32%;
+            height: 20%;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 75%);
+            transform: rotate(-28deg);
+            pointer-events: none;
+        }
+
+        /* Animação de sorteio / pulo da bola */
+        @keyframes popIn {
+            0% { transform: scale(0.5) rotate(-18deg); opacity: 0.4; }
+            60% { transform: scale(1.1) rotate(6deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Destaque pulsante para a última pedra no tabuleiro */
+        @keyframes pulseRing {
+            0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9); }
+            70% { box-shadow: 0 0 0 10px rgba(250, 204, 21, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+        }
+        .last-drawn-cell {
+            animation: pulseRing 1.6s infinite;
+            z-index: 10;
+            outline: 3px solid #facc15;
+            outline-offset: 2px;
+        }
+
+        /* Destaque pulsante para pedra buscada */
+        @keyframes searchBlink {
+            0%, 100% { transform: scale(1.08); outline: 3px solid #ffffff; box-shadow: 0 0 20px rgba(255, 255, 255, 0.85); z-index: 20; }
+            50% { transform: scale(0.95); outline: 3px solid #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.6); z-index: 20; }
+        }
+        .search-highlight {
+            animation: searchBlink 0.75s infinite ease-in-out !important;
+        }
+
+        /* Cores características das colunas */
+        .ball-B { background: radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 65%, #1e3a8a); }
+        .ball-I { background: radial-gradient(circle at 35% 35%, #f87171, #dc2626 65%, #7f1d1d); }
+        .ball-N { background: radial-gradient(circle at 35% 35%, #4ade80, #16a34a 65%, #14532d); }
+        .ball-G { background: radial-gradient(circle at 35% 35%, #facc15, #ca8a04 65%, #713f12); }
+        .ball-O { background: radial-gradient(circle at 35% 35%, #c084fc, #9333ea 65%, #581c87); }
+        .ball-empty { background: radial-gradient(circle at 35% 35%, #475569, #1e293b 70%, #0f172a); }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-sky-500 selection:text-white">
+
+    <!-- Cabeçalho Principal -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <!-- Logo / Título -->
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 shadow-lg shadow-purple-500/20">
+                    <span class="font-bingo text-xl font-bold text-white">B</span>
+                </div>
+                <div>
+                    <h1 class="font-bingo text-xl font-bold tracking-tight text-white sm:text-2xl">
+                        Bingo <span class="bg-gradient-to-r from-blue-400 via-emerald-400 to-purple-400 bg-clip-text text-transparent">B-I-N-G-O</span>
+                    </h1>
+                    <p class="hidden text-xs text-slate-400 sm:block">Sorteador 75 bolas com buscador instantâneo</p>
+                </div>
+            </div>
+
+            <!-- Controles Superiores -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Botão Som -->
+                <button id="toggleSoundBtn" onclick="toggleSound()" 
+                    class="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 active:scale-95 sm:text-sm"
+                    title="Ativar ou desativar efeitos sonoros">
+                    <svg id="soundIconOn" class="h-4 w-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="soundIconOff" class="hidden h-4 w-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                    <span class="hidden sm:inline">Som</span>
+                </button>
+
+                <!-- Botão Voz -->
+                <button id="toggleVoiceBtn" onclick="toggleVoice()" 
+                    class="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 active:scale-95 sm:text-sm"
+                    title="Ativar ou desativar narração por voz">
+                    <svg id="voiceIconOn" class="h-4 w-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+                    </svg>
+                    <svg id="voiceIconOff" class="hidden h-4 w-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"/>
+                    </svg>
+                    <span class="hidden sm:inline">Voz</span>
+                </button>
+
+                <!-- Botão Novo Jogo / Reiniciar -->
+                <button onclick="openResetModal()" 
+                    class="flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 active:scale-95 sm:text-sm">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span>Novo Jogo</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            
+            <!-- COLUNA ESQUERDA: Painel de Sorteio + Buscador -->
+            <div class="flex flex-col gap-6 lg:col-span-4">
+                
+                <!-- Card Principal de Sorteio -->
+                <section class="relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl">
+                    <!-- Contador de Pedras -->
+                    <div class="mb-5 flex items-center justify-between">
+                        <div class="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-800/80 px-3.5 py-1 text-xs font-semibold text-slate-300">
+                            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                            <span id="counterText">0 / 75 sorteadas</span>
+                        </div>
+                        <span id="remainingText" class="text-xs font-medium text-slate-400">Restam 75</span>
+                    </div>
+
+                    <!-- Bola de Destaque -->
+                    <div class="my-4 flex flex-col items-center justify-center">
+                        <div id="currentBallContainer" class="bingo-ball-3d ball-empty flex h-48 w-48 items-center justify-center sm:h-52 sm:w-52">
+                            <!-- Miolo branco da bola de bingo -->
+                            <div class="flex h-32 w-32 flex-col items-center justify-center rounded-full bg-white text-slate-900 shadow-inner sm:h-36 sm:w-36">
+                                <span id="currentBallLetter" class="font-bingo text-3xl font-bold leading-none text-slate-400 sm:text-4xl">-</span>
+                                <span id="currentBallNumber" class="font-bingo text-6xl font-bold leading-none tracking-tight text-slate-800 sm:text-7xl">--</span>
+                            </div>
+                        </div>
+                        <p id="drawStatusMessage" class="mt-4 text-center text-sm font-medium text-slate-400">
+                            Clique abaixo ou aperte <kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 text-xs text-slate-200">Espaço</kbd> para sortear
+                        </p>
+                    </div>
+
+                    <!-- Botão Grande de Sortear -->
+                    <button id="drawBtn" onclick="drawNextBall()" 
+                        class="mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4 text-lg font-extrabold tracking-wide text-white shadow-lg shadow-indigo-600/30 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>SORTEAR PEDRA</span>
+                    </button>
+
+                    <!-- Últimas 5 Pedras Sorteadas -->
+                    <div class="mt-6 border-t border-slate-800 pt-5">
+                        <h3 class="mb-3 text-center text-xs font-bold uppercase tracking-wider text-slate-400">
+                            Últimas 5 Pedras
+                        </h3>
+                        <div id="recentHistory" class="flex min-h-[52px] items-center justify-center gap-2.5">
+                            <span class="text-xs italic text-slate-500">Nenhuma pedra sorteada ainda</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Card Buscador / Pesquisa de Pedras -->
+                <section class="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl">
+                    <div class="mb-3 flex items-center gap-2">
+                        <svg class="h-5 w-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <h2 class="font-bingo text-lg font-bold text-white">Consultar Pedra</h2>
+                    </div>
+                    <p class="mb-3 text-xs text-slate-400">
+                        Digite o número (ex: <span class="font-semibold text-slate-200">42</span>) ou letra+número (ex: <span class="font-semibold text-slate-200">N42</span>) para verificar se já saiu.
+                    </p>
+
+                    <div class="relative">
+                        <input id="searchInput" type="text" placeholder="Ex: 42, N42, B 7..." 
+                            autocomplete="off"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950 py-3.5 pl-4 pr-12 text-base font-semibold text-white placeholder-slate-500 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30">
+                        <button id="clearSearchBtn" onclick="clearSearch()" 
+                            class="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-lg bg-slate-800 p-1.5 text-slate-400 transition hover:bg-slate-700 hover:text-white"
+                            title="Limpar pesquisa">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Resultado da Pesquisa -->
+                    <div id="searchResult" class="mt-3 hidden rounded-2xl p-3.5 text-sm font-medium transition-all"></div>
+                </section>
+
+            </div>
+
+            <!-- COLUNA DIREITA: Tabuleiro Completo B-I-N-G-O -->
+            <div class="lg:col-span-8">
+                <section class="h-full rounded-3xl border border-slate-800 bg-slate-900/90 p-4 shadow-2xl sm:p-6">
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-bingo text-xl font-bold text-white sm:text-2xl">Tabuleiro Completo</h2>
+                        <div class="flex items-center gap-3 text-xs text-slate-400">
+                            <span class="flex items-center gap-1.5">
+                                <span class="h-3 w-3 rounded-sm bg-blue-500"></span> Sorteada
+                            </span>
+                            <span class="flex items-center gap-1.5">
+                                <span class="h-3 w-3 rounded-sm border border-yellow-400 bg-yellow-400/20"></span> Última
+                            </span>
+                            <span class="flex items-center gap-1.5">
+                                <span class="h-3 w-3 rounded-sm border border-slate-700 bg-slate-800"></span> Não saiu
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Grid das 5 Colunas B - I - N - G - O -->
+                    <div id="bingoBoard" class="grid grid-cols-5 gap-2 sm:gap-3">
+                        <!-- Gerado dinamicamente via JavaScript -->
+                    </div>
+                </section>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal de Confirmação para Reiniciar / Novo Jogo -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-400">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+            <h3 class="font-bingo text-xl font-bold text-white">Iniciar Novo Jogo?</h3>
+            <p class="mt-2 text-sm text-slate-400">
+                Isso vai apagar todas as <span id="modalDrawnCount" class="font-bold text-white">0</span> pedras já sorteadas e reiniciar o tabuleiro do zero. Essa ação não pode ser desfeita.
+            </p>
+            <div class="mt-6 flex items-center justify-end gap-3">
+                <button onclick="closeResetModal()" 
+                    class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-slate-700">
+                    Cancelar
+                </button>
+                <button onclick="confirmResetGame()" 
+                    class="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-600/30 transition hover:bg-rose-500">
+                    Sim, reiniciar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================
+        // CONFIGURAÇÕES E ESTADO
+        // ========================
+        const STORAGE_KEY = 'bingo_75_state_v1';
+
+        const COLUMNS = [
+            { letter: 'B', min: 1,  max: 15, bgHeader: 'bg-blue-600',   activeBg: 'bg-blue-600 border-blue-400 text-white shadow-md shadow-blue-600/30',   ballClass: 'ball-B', textClass: 'text-blue-600' },
+            { letter: 'I', min: 16, max: 30, bgHeader: 'bg-red-600',    activeBg: 'bg-red-600 border-red-400 text-white shadow-md shadow-red-600/30',     ballClass: 'ball-I', textClass: 'text-red-600' },
+            { letter: 'N', min: 31, max: 45, bgHeader: 'bg-green-600',  activeBg: 'bg-green-600 border-green-400 text-white shadow-md shadow-green-600/30', ballClass: 'ball-N', textClass: 'text-green-600' },
+            { letter: 'G', min: 46, max: 60, bgHeader: 'bg-amber-500',  activeBg: 'bg-amber-500 border-amber-300 text-slate-950 shadow-md shadow-amber-500/30', ballClass: 'ball-G', textClass: 'text-amber-600' },
+            { letter: 'O', min: 61, max: 75, bgHeader: 'bg-purple-600', activeBg: 'bg-purple-600 border-purple-400 text-white shadow-md shadow-purple-600/30', ballClass: 'ball-O', textClass: 'text-purple-600' }
+        ];
+
+        // Estado do aplicativo
+        let state = {
+            drawnOrder: [],   // Array de números na ordem em que saíram (ex: [12, 45, 7])
+            soundEnabled: true,
+            voiceEnabled: false
+        };
+
+        let highlightedNumber = null; // Número atualmente destacado pelo buscador
+        let audioCtx = null;
+
+        // ========================
+        // UTILITÁRIOS
+        // ========================
+        function getColumnInfo(num) {
+            return COLUMNS.find(c => num >= c.min && num <= c.max) || COLUMNS[0];
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Não foi possível salvar no localStorage:', e);
+            }
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed.drawnOrder)) {
+                        state.drawnOrder = parsed.drawnOrder.filter(n => Number.isInteger(n) && n >= 1 && n <= 75);
+                    }
+                    if (typeof parsed.soundEnabled === 'boolean') state.soundEnabled = parsed.soundEnabled;
+                    if (typeof parsed.voiceEnabled === 'boolean') state.voiceEnabled = parsed.voiceEnabled;
+                }
+            } catch (e) {
+                console.warn('Erro ao carregar estado salvo:', e);
+            }
+        }
+
+        // ========================
+        // ÁUDIO E VOZ
+        // ========================
+        function playDrawSound() {
+            if (!state.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+                // Som alegre tipo "ding" com dois tons harmônicos
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc1.type = 'sine';
+                osc2.type = 'triangle';
+                osc1.frequency.setValueAtTime(523.25, now); // Dó (C5)
+                osc1.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // Sol (G5)
+
+                osc2.frequency.setValueAtTime(1046.5, now); // Dó (C6)
+                osc2.frequency.exponentialRampToValueAtTime(1567.98, now + 0.12); // Sol (G6)
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.22, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 0.46);
+                osc2.stop(now + 0.46);
+            } catch (e) {
+                console.warn('Erro ao tocar som:', e);
+            }
+        }
+
+        function speakBall(letter, number) {
+            if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(`${letter} ${number}`);
+                utterance.lang = 'pt-BR';
+                utterance.rate = 0.95;
+                utterance.pitch = 1.05;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                console.warn('Erro na síntese de voz:', e);
+            }
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            saveState();
+            updateAudioButtonsUI();
+        }
+
+        function toggleVoice() {
+            state.voiceEnabled = !state.voiceEnabled;
+            saveState();
+            updateAudioButtonsUI();
+        }
+
+        function updateAudioButtonsUI() {
+            document.getElementById('soundIconOn').classList.toggle('hidden', !state.soundEnabled);
+            document.getElementById('soundIconOff').classList.toggle('hidden', state.soundEnabled);
+            document.getElementById('voiceIconOn').classList.toggle('hidden', !state.voiceEnabled);
+            document.getElementById('voiceIconOff').classList.toggle('hidden', state.voiceEnabled);
+        }
+
+        // ========================
+        // RENDERIZAÇÃO DA INTERFACE
+        // ========================
+        function renderBoard() {
+            const boardEl = document.getElementById('bingoBoard');
+            boardEl.innerHTML = '';
+
+            const drawnSet = new Set(state.drawnOrder);
+            const lastNum = state.drawnOrder.length > 0 ? state.drawnOrder[state.drawnOrder.length - 1] : null;
+
+            COLUMNS.forEach(col => {
+                const colWrapper = document.createElement('div');
+                colWrapper.className = 'flex flex-col gap-1.5 sm:gap-2';
+
+                // Cabeçalho da Coluna (B, I, N, G, O)
+                const header = document.createElement('div');
+                header.className = `${col.bgHeader} font-bingo flex h-11 items-center justify-center rounded-xl text-2xl font-bold text-white shadow-lg sm:h-12 sm:text-3xl`;
+                header.textContent = col.letter;
+                colWrapper.appendChild(header);
+
+                // Números da coluna (15 números)
+                for (let n = col.min; n <= col.max; n++) {
+                    const isDrawn = drawnSet.has(n);
+                    const isLast = n === lastNum;
+                    const isHighlighted = n === highlightedNumber;
+
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.id = `cell-${n}`;
+                    cell.dataset.num = n;
+                    cell.title = isDrawn 
+                        ? `${col.letter}${n} - Já saiu (${state.drawnOrder.indexOf(n) + 1}ª pedra)` 
+                        : `${col.letter}${n} - Ainda não saiu`;
+
+                    let classes = 'font-bingo flex h-9 w-full items-center justify-center rounded-lg border text-sm font-bold transition-all sm:h-10 sm:text-base ';
+                    if (isDrawn) {
+                        classes += col.activeBg + ' ';
+                    } else {
+                        classes += 'border-slate-800 bg-slate-800/40 text-slate-600 hover:border-slate-700 hover:text-slate-400 ';
+                    }
+                    if (isLast) classes += 'last-drawn-cell ';
+                    if (isHighlighted) classes += 'search-highlight ';
+
+                    cell.className = classes;
+                    cell.textContent = n;
+
+                    // Ao clicar em uma pedra no tabuleiro, preenche o buscador para ver o status
+                    cell.addEventListener('click', () => {
+                        const input = document.getElementById('searchInput');
+                        input.value = `${col.letter}${n}`;
+                        handleSearch(input.value);
+                    });
+
+                    colWrapper.appendChild(cell);
+                }
+
+                boardEl.appendChild(colWrapper);
+            });
+        }
+
+        function renderCurrentBall(animate = false) {
+            const ballContainer = document.getElementById('currentBallContainer');
+            const letterEl = document.getElementById('currentBallLetter');
+            const numberEl = document.getElementById('currentBallNumber');
+            const statusMsg = document.getElementById('drawStatusMessage');
+            const drawBtn = document.getElementById('drawBtn');
+
+            const count = state.drawnOrder.length;
+            const remaining = 75 - count;
+
+            document.getElementById('counterText').textContent = `${count} / 75 sorteadas`;
+            document.getElementById('remainingText').textContent = remaining === 0 ? 'Fim de jogo!' : `Restam ${remaining}`;
+
+            // Limpa classes de cor anteriores
+            ballContainer.classList.remove('ball-B', 'ball-I', 'ball-N', 'ball-G', 'ball-O', 'ball-empty', 'animate-pop-in');
+
+            if (count === 0) {
+                ballContainer.classList.add('ball-empty');
+                letterEl.textContent = '-';
+                letterEl.className = 'font-bingo text-3xl font-bold leading-none text-slate-400 sm:text-4xl';
+                numberEl.textContent = '--';
+                statusMsg.innerHTML = 'Clique abaixo ou aperte <kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 text-xs text-slate-200">Espaço</kbd> para sortear';
+                drawBtn.disabled = false;
+                drawBtn.querySelector('span').textContent = 'SORTEAR PEDRA';
+                return;
+            }
+
+            const lastNum = state.drawnOrder[count - 1];
+            const col = getColumnInfo(lastNum);
+
+            ballContainer.classList.add(col.ballClass);
+            if (animate) {
+                // Força reflow para reiniciar animação
+                void ballContainer.offsetWidth;
+                ballContainer.classList.add('animate-pop-in');
+            }
+
+            letterEl.textContent = col.letter;
+            letterEl.className = `font-bingo text-3xl font-bold leading-none sm:text-4xl ${col.textClass}`;
+            numberEl.textContent = lastNum;
+
+            if (remaining === 0) {
+                statusMsg.innerHTML = '<span class="font-bold text-emerald-400">Todas as 75 pedras foram sorteadas!</span>';
+                drawBtn.disabled = true;
+                drawBtn.querySelector('span').textContent = 'BINGO COMPLETO!';
+            } else {
+                statusMsg.innerHTML = `Essa foi a <span class="font-bold text-white">${count}ª pedra</span> sorteada`;
+                drawBtn.disabled = false;
+                drawBtn.querySelector('span').textContent = 'SORTEAR PEDRA';
+            }
+        }
+
+        function renderRecentHistory() {
+            const container = document.getElementById('recentHistory');
+            const total = state.drawnOrder.length;
+
+            if (total === 0) {
+                container.innerHTML = '<span class="text-xs italic text-slate-500">Nenhuma pedra sorteada ainda</span>';
+                return;
+            }
+
+            // Pega até as 5 últimas pedras em ordem da mais recente para a mais antiga
+            const lastFive = state.drawnOrder.slice(-5).reverse();
+            container.innerHTML = '';
+
+            lastFive.forEach((num, idx) => {
+                const col = getColumnInfo(num);
+                const chip = document.createElement('div');
+                chip.className = `flex flex-col items-center justify-center rounded-full border-2 shadow-md transition ${col.activeBg} ${idx === 0 ? 'h-12 w-12 ring-2 ring-yellow-400 ring-offset-2 ring-offset-slate-900' : 'h-10 w-10 opacity-90'}`;
+                chip.innerHTML = `
+                    <span class="font-bingo text-[10px] leading-none opacity-90">${col.letter}</span>
+                    <span class="font-bingo ${idx === 0 ? 'text-base' : 'text-sm'} font-bold leading-none">${num}</span>
+                `;
+                container.appendChild(chip);
+            });
+        }
+
+        // ========================
+        // LÓGICA DO SORTEIO
+        // ========================
+        function drawNextBall() {
+            if (state.drawnOrder.length >= 75) return;
+
+            const drawnSet = new Set(state.drawnOrder);
+            const available = [];
+            for (let i = 1; i <= 75; i++) {
+                if (!drawnSet.has(i)) available.push(i);
+            }
+
+            const randomIndex = Math.floor(Math.random() * available.length);
+            const nextNum = available[randomIndex];
+            const col = getColumnInfo(nextNum);
+
+            state.drawnOrder.push(nextNum);
+            saveState();
+
+            // Toca som e fala a pedra sorteada
+            playDrawSound();
+            speakBall(col.letter, nextNum);
+
+            // Atualiza tela
+            renderCurrentBall(true);
+            renderRecentHistory();
+            renderBoard();
+
+            // Se houver algo no buscador, atualiza o resultado instantaneamente
+            const searchVal = document.getElementById('searchInput').value;
+            if (searchVal.trim() !== '') {
+                handleSearch(searchVal);
+            }
+        }
+
+        // ========================
+        // BUSCADOR / PESQUISA
+        // ========================
+        function parseSearchQuery(raw) {
+            const clean = raw.trim().toUpperCase().replace(/\s+/g, '');
+            if (!clean) return null;
+
+            // Aceita formatos como "42", "N42", "B7", "O75"
+            const match = clean.match(/^([BINGO])?(\d{1,2})$/);
+            if (!match) return { error: 'Formato inválido. Digite um número de 1 a 75 (ex: 42 ou N42).' };
+
+            const letter = match[1];
+            const num = parseInt(match[2], 10);
+
+            if (num < 1 || num > 75) {
+                return { error: 'O número deve estar entre 1 e 75.' };
+            }
+
+            const correctCol = getColumnInfo(num);
+            if (letter && letter !== correctCol.letter) {
+                return { error: `O número ${num} pertence à coluna ${correctCol.letter}, não ${letter}.` };
+            }
+
+            return { number: num, col: correctCol };
+        }
+
+        function handleSearch(rawQuery) {
+            const resultEl = document.getElementById('searchResult');
+            const clearBtn = document.getElementById('clearSearchBtn');
+
+            const hasText = rawQuery.trim().length > 0;
+            clearBtn.classList.toggle('hidden', !hasText);
+
+            if (!hasText) {
+                highlightedNumber = null;
+                resultEl.classList.add('hidden');
+                renderBoard();
+                return;
+            }
+
+            const parsed = parseSearchQuery(rawQuery);
+            resultEl.classList.remove('hidden', 'bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-300', 'bg-amber-500/15', 'border-amber-500/40', 'text-amber-300', 'bg-rose-500/15', 'border-rose-500/40', 'text-rose-300', 'border');
+
+            if (parsed.error) {
+                highlightedNumber = null;
+                resultEl.classList.add('border', 'border-rose-500/40', 'bg-rose-500/15', 'text-rose-300');
+                resultEl.innerHTML = `<span>${parsed.error}</span>`;
+                renderBoard();
+                return;
+            }
+
+            const { number, col } = parsed;
+            highlightedNumber = number;
+            renderBoard();
+
+            // Rola suavemente até a célula em telas menores
+            const cellEl = document.getElementById(`cell-${number}`);
+            if (cellEl && window.innerWidth < 1024) {
+                cellEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            const posIndex = state.drawnOrder.indexOf(number);
+            if (posIndex !== -1) {
+                const pos = posIndex + 1;
+                resultEl.classList.add('border', 'border-emerald-500/40', 'bg-emerald-500/15', 'text-emerald-300');
+                resultEl.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-extrabold text-slate-950">JÁ SAIU!</span>
+                            <span class="font-bingo text-lg font-bold text-white">${col.letter} - ${number}</span>
+                        </div>
+                        <span class="text-xs font-semibold text-emerald-200">Foi a ${pos}ª pedra</span>
+                    </div>
+                `;
+            } else {
+                resultEl.classList.add('border', 'border-amber-500/40', 'bg-amber-500/15', 'text-amber-300');
+                resultEl.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-extrabold text-slate-950">NÃO SAIU</span>
+                            <span class="font-bingo text-lg font-bold text-white">${col.letter} - ${number}</span>
+                        </div>
+                        <span class="text-xs font-medium text-amber-200">Ainda no globo</span>
+                    </div>
+                `;
+            }
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            input.value = '';
+            handleSearch('');
+            input.focus();
+        }
+
+        // ========================
+        // MODAL DE REINICIAR
+        // ========================
+        function openResetModal() {
+            document.getElementById('modalDrawnCount').textContent = state.drawnOrder.length;
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetGame() {
+            state.drawnOrder = [];
+            highlightedNumber = null;
+            saveState();
+
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            document.getElementById('searchResult').classList.add('hidden');
+
+            closeResetModal();
+            renderCurrentBall(false);
+            renderRecentHistory();
+            renderBoard();
+        }
+
+        // ========================
+        // INICIALIZAÇÃO E ATALHOS
+        // ========================
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            handleSearch(e.target.value);
+        });
+
+        // Atalho de teclado: Barra de Espaço para sortear (quando não estiver digitando na busca)
+        document.addEventListener('keydown', (e) => {
+            const activeTag = document.activeElement.tagName.toLowerCase();
+            if (e.code === 'Space' && activeTag !== 'input' && activeTag !== 'textarea') {
+                const modalOpen = !document.getElementById('resetModal').classList.contains('hidden');
+                if (!modalOpen) {
+                    e.preventDefault();
+                    drawNextBall();
+                }
+            } else if (e.code === 'Escape') {
+                closeResetModal();
+            }
+        });
+
+        // Fechar modal ao clicar fora da caixa
+        document.getElementById('resetModal').addEventListener('click', (e) => {
+            if (e.target.id === 'resetModal') closeResetModal();
+        });
+
+        // Inicialização ao carregar a página
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateAudioButtonsUI();
+            renderCurrentBall(false);
+            renderRecentHistory();
+            renderBoard();
+        });
+    </script>
+</body>
+</html>
